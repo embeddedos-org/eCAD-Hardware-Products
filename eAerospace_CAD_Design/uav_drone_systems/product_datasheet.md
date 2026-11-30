@@ -32,3 +32,25 @@ Full family of UAV platforms: fixed-wing long-endurance ISR drones, multirotor i
 | **Dimensions** | 100mm × 70mm |
 | **IPC Class** | Class 3 |
 | **Surface finish** | ENIG |
+
+## Regulatory Path — United States (status read 2026-11-30)
+
+The range figures in the Product Family table are design targets for the airframe and the radio link. They are not a statement that the aircraft may be flown that far: every figure above the distance a pilot can see the aircraft is a beyond-visual-line-of-sight (BVLOS) figure, and this design makes **no BVLOS compliance claim**.
+
+| Topic | Where it stands | Source |
+|---|---|---|
+| Rule in force for small UAS | 14 CFR Part 107: aircraft under 55 lb at takeoff (§107.3), the aircraft kept in sight for the whole flight (§107.31), 400 ft above ground level (§107.51). | eCFR, text current to 2026-10-23 |
+| Remote ID | 14 CFR Part 89 applies to operation in US airspace (§89.105). | eCFR, text current to 2026-10-22 |
+| BVLOS rule | 14 CFR Part 108 is **proposed, not in force** as far as was read: notice of proposed rulemaking 90 FR 38212 (2025-08-07), Docket FAA-2025-1908. No Part 108 appears in the eCFR text above. Whether a final rule was published after 2026-11-17 was not read. | Federal Register; eCFR |
+| What the proposal would ask of the aircraft | 400 ft AGL ceiling (proposed §108.175); at most 1,320 lb total weight (§108.805); standard Remote ID under Part 89 (§108.200); the capability to avoid other aircraft (§108.825); an airworthiness acceptance for which the **manufacturer** submits a declaration of compliance (§108.105, §108.715). | NPRM, 90 FR 38367–38383 |
+
+What this design does not have today, read against the above (`bom.csv`, this datasheet):
+
+- **Takeoff weight.** The table gives payload only. Neither the 55 lb Part 107 limit nor any proposed Part 108 weight threshold can be checked without it.
+- **Remote ID.** No Remote ID broadcast module is in the BOM.
+- **Detect and avoid.** The cameras and LiDAR are listed as sensors; no detect-and-avoid function, ADS-B receiver or performance figure is specified.
+- **5.8 GHz video link.** Listed under Comms; no part for it is in the BOM.
+- **Declaration of compliance.** None exists, and no consensus standard has been chosen as a means of compliance.
+- **DO-178C Level C** in the table above is a target. No certification plan or evidence is in this repository.
+
+The source pages were read through a text-extracting fetch on 2026-11-30 and the quotations were not compared byte for byte with the originals; treat section numbers as pointers to check, not as legal advice. Only the United States is covered here.
