@@ -32,7 +32,7 @@ Africa, South Asia, and Andean / Latin America, plus agronomy NGOs.
 | MCU | STM32WL55 (built-in LoRa SX126x, ultra-low-power Cortex-M4) |
 | Sensors | Capacitive soil moisture + EC (IP68); SHT41 air T/RH; BH1750 light; SCD41 NDIR CO₂ |
 | Display | E-paper 2.13" (low duty cycle) |
-| Power | 0.5 W solar panel + 18650 LiFePO4 cell + TI BQ24074 charger |
+| Power | 0.5 W solar panel + 18650 LiFePO4 cell + charger TBD (see §8.6 — the datasheet’s TI BQ24074 is INCOMPATIBLE with LiFePO4) |
 | Enclosure | IP67, M12 sensor stub |
 | Gateway | RAK7268V2 LoRaWAN concentrator (listed as "optional" in the datasheet — decided §5.2) |
 | BOM target | ~$40 per node + shared $120 gateway (corrected §5.4) |
@@ -52,16 +52,20 @@ against the vendor part datasheet before PCB layout.
 | U5 | SCD41 NDIR CO₂ | Carbon dioxide | $26.00 | I²C **(PROPOSED)** — optional variant, see §5.4 |
 | U6 | 2.13" e-paper display | Status display, low duty cycle | $7.40 | SPI **(PROPOSED — bus not stated anywhere)** |
 | PV1 | 0.5 W 6 V solar panel | Harvesting | $3.80 | — |
-| BAT1 | 18650 LiFePO4 1500 mAh | Storage | $5.20 | Charge via BQ24074 **(PROPOSED — charger not in BOM, see §8.6)** |
+| BAT1 | 18650 LiFePO4 1500 mAh | Storage | $5.20 | Charge via LiFePO4-compatible charger, part TBD **(PROPOSED — BQ24074 is incompatible, see §8.6)** |
 | ENC | IP67 PC enclosure | Enclosure | $6.20 | M12 sensor stub |
 | **Total** | | | **$65.10** | Recomputed live 2026-12-02: 5.90 + 8.10 + 1.60 + 0.90 + 26.00 + 7.40 + 3.80 + 5.20 + 6.20 |
 
 Notes:
 - The SCD41 CO₂ sensor is $26.00 — **39.9%** of the $65.10 qty-1 total — and is the
   single cost decision in this spec (§5.4).
-- The BOM names no charger IC, although the datasheet names the TI BQ24074 charger:
-  the charger is uncosted, so the $65.10 is a parts sketch, not a buildable BOM
-  (see §8.6–§8.7).
+- The BOM names no charger IC, although the datasheet names the TI BQ24074 charger —
+  which is **INCOMPATIBLE**: the BQ24074 is a single-cell Li-ion/Li-polymer charger
+  with a fixed 4.2 V regulation voltage (TI SLUS810, verified 2026-12-04), while a
+  LiFePO4 cell must never exceed 3.65 V. Charging this cell with the BQ24074 would
+  overcharge it by ~0.55 V — a safety hazard, not a parts choice. The charger is
+  uncosted and unselected (part TBD, see §8.6), so the $65.10 is a parts sketch,
+  not a buildable BOM (see §8.6–§8.7).
 - The BOM names no gateway: the RAK7268V2 is a shared $120 line in the business
   plan, not a per-node cost.
 - The BOM names no crystal/oscillator, passives, connectors, PCB, M12 stub, or
@@ -102,7 +106,7 @@ requirements yet.
 |---|---|---|
 | Node ↔ gateway | LoRaWAN Class A, EU868 first (§5.3); TR016 Relay hop where the gateway cannot hear directly | D, R |
 | Node ↔ sensors | Per-part buses — **PROPOSED**, see §2 table | P |
-| Node ↔ charger / cell | Solar in, BQ24074 charge path **(PROPOSED — charger not in BOM)** | D, P |
+| Node ↔ charger / cell | Solar in, LiFePO4 charge path, part TBD **(PROPOSED — charger not in BOM; BQ24074 incompatible, see §8.6)** | D, P |
 | Gateway ↔ phone app | Visibility path (crop-stress + irrigation alerts); app + dashboard reuse eOffice + eAI per the business plan | R, BP |
 | Gateway ↔ network server | Placement undecided — AG1 decides whether the network server is gateway-hosted or cloud-hosted; this spec does not fix it | P |
 
@@ -317,9 +321,17 @@ Limits, stated plainly:
    unclosed until AG1 fixes the cadence and a draw measurement exists.
 5. **Sensor accuracies + soil-probe calibration (§5.8)** — vendor datasheet
    reads needed.
-6. **Charger IC selection:** the datasheet names the TI BQ24074, but the BOM
-   has no charger line and no cost. Select/confirm it and price it, or the
-   $39.10/$65.10 figures are incomplete.
+6. **Charger IC selection — SAFETY, BQ24074 INCOMPATIBLE:** the datasheet names
+   the TI BQ24074, but it cannot charge this cell: the BQ24074 is a single-cell
+   Li-ion/Li-polymer charger with a fixed 4.2 V regulation voltage (TI SLUS810,
+   verified 2026-12-04), while a LiFePO4 cell must never exceed 3.65 V — the
+   BQ24074 would overcharge the 18650 LiFePO4 cell by ~0.55 V. Do not use it.
+   Requirement for the replacement: CC/CV charging with a LiFePO4 charge profile,
+   regulation voltage 3.65 V max, single-cell, solar-input tolerant (0.5 W 6 V
+   panel). Part **TBD** — no replacement part is named here because no candidate
+   has been verified against its vendor datasheet yet. Select a LiFePO4-compatible
+   charger, verify it first-party, and price it, or the $39.10/$65.10 figures are
+   incomplete.
 7. **BOM completion:** crystal/oscillator, passives, connectors, PCB, M12
    stub, cables — none costed. The $39.10/$65.10 is a parts sketch.
 8. **E-paper display bus + driver** — not stated anywhere; confirm against
