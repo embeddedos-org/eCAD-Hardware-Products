@@ -14,7 +14,7 @@ Full family of UAV platforms: fixed-wing long-endurance ISR drones, multirotor i
 | eGCS-100 | Ground Control Station | — | — | 200km |
 | eSwarm-10 | Swarm coordinator | — | — | 5km mesh |
 
-† Design target for the airframe and radio link; not an authorised operating distance — see Regulatory Path below.
+† Design target for the airframe or radio link, depending on the model; not an authorised operating distance — see Regulatory Path below.
 
 ## Electrical Specifications — eFW-1000 Flight Controller
 | Parameter | Specification |
