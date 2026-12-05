@@ -6,7 +6,7 @@
       (title_block
         (title "TinyML Platforms")
         (company "EmbeddedOS Foundation")
-        (rev "v1.0")
+        (rev "v1.1")
         (comment (number "1") (value "Generated from tools/catalog. Component records are complete; SIGNAL NETS ARE NOT INCLUDED because pin-level connectivity is not derivable from a bill of materials. Only power distribution nets appear below."))
       )
     )
