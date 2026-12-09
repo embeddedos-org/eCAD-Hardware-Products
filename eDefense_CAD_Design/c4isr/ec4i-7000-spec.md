@@ -32,9 +32,11 @@ guard processors so the two enclaves never share a memory controller.
 
 ## 2. Hardware inventory
 
-The BOM is the eC4I-7000 BOM: every line matches the datasheet's spec table
-(processor, fusion accelerator, guard processors, interfaces, enclosure
-connectors). BOM total **$1,830.12** (approximate, per the BOM itself).
+The BOM is the eC4I-7000 BOM: every line falls under a datasheet category
+or interface (processor, fusion accelerator, guard processors, interfaces,
+enclosure connectors) — the datasheet names categories and families, not
+part numbers, so BOM-only selections (exact SKUs, passives, regulators)
+are BOM-sourced, not independently datasheet-verified. BOM total **$1,830.12** (approximate, per the BOM itself).
 
 | Ref | Part | Role | Basis |
 |---|---|---|---|
@@ -130,17 +132,21 @@ Constraints carried from the register and live verification (2026-12-08):
 processor) plus the Jetson Orin NX 16 GB (AI track-fusion accelerator).**
 
 Rationale (all figures from live sources):
-- Both parts are pinned identically in the datasheet and the BOM — the
-  XCZU3EG-1SFVC784E at $385.00 and the Orin NX 16 GB (900-13767-0000-000)
-  at $699.00 — so the pin is a restatement of two agreeing sources, not a
-  new selection.
+- Both parts are pinned in the datasheet (Zynq UltraScale+ XCZU3EG;
+  Jetson Orin NX for AI fusion) and the BOM pins the exact SKUs and
+  prices — XCZU3EG-1SFVC784E at $385.00 and Orin NX 16 GB
+  (900-13767-0000-000) at $699.00. The family-level pin is the
+  datasheet's; the exact SKUs are the BOM's alone, not a second
+  independent confirmation.
 - Role split is fixed by the datasheet: the Zynq owns the tactical links
   (JREAP-C / VMF ingress, §5.3); the Orin NX owns track fusion and the COP
   (§5.4). The Zynq is the deterministic front end; the Orin NX is the
   fusion compute. Neither part substitutes for the other.
 - Open: the Zynq ↔ Orin NX interconnect (F-§4, PROPOSED) — no bus, link,
   or protocol is named in any source. The interconnect decision is a
-  bundle-stage item; nothing else in this spec depends on it.
+  bundle-stage item, and the feed-to-fusion path in §5.3 depends on it:
+  until the interconnect is specified the ingest-to-fusion path is
+  incomplete, not merely an isolated open item.
 - Memory follows the roles: 4× 4 GB LPDDR4X is track/message memory for the
   fusion load; 2× 64 GB eMMC is mission-data storage. Which memory hangs
   off which processor is **UNVERIFIED** — the BOM does not say, and this
@@ -161,15 +167,29 @@ Rationale (all figures from live sources):
 - The guard is unidirectional: release flows classified → unclassified
   through the guard; there is no return path, and no enclave talks to the
   other except through its guard processor. This is a hardware rule, not a
-  software policy — it holds even if the fusion software is compromised.
+  software policy — it holds even if the fusion software is compromised,
+  because the guard processors are separate hardware from the fusion
+  processors. The physically-enforced one-way interface between the two
+  guard processors (directional hardware, not firmware policy) is itself
+  an open bundle-stage item (§8.10): this spec decides the split, not the
+  link hardware that enforces it.
 - What may cross the guard — message types, release rules, the key-store
   boundary — is **NOT decided here**: that is the D4 guard contract
   (eSec), which also answers the FIPS 140-3 Level 3 module question (§5.5).
   This spec fixes the hardware split; D4 fixes the crossing rules.
 - The guard processors are STM32U575 Cortex-M33 parts — the same
-  constrained-MCU class as the eCS-200 / eEnvStation lineage (§5.4 of the
-  eEnvStation spec). Reusing the class keeps one guard-processor target
-  across the org; D4 contracts against this part.
+  constrained-MCU class as the eCS-200 / eEnvStation lineage. Reusing the
+  class keeps one guard-processor target across the org; D4 contracts
+  against the *capability* the part provides (an isolated MCU with no
+  shared memory controller, its own key-store boundary, and a
+  unidirectional release path), with STM32U575 recorded as the first
+  conforming implementation — not against the part number itself, so a
+  later guard processor does not require re-cutting the contract.
+  ("Cortex-M33" is **SECONDARY** — the core is not named in the
+  datasheet, BOM, or sim. The eEnvStation lineage is the environmental
+  monitoring station named in
+  `eSmartCity_CAD_Design/urban_infrastructure/product_datasheet.md:11`;
+  no eEnvStation spec exists to cite.)
 - **Fail-closed (decided §5.6):** a guard-processor fault, a tamper event,
   or a loss of either enclave halts release in that direction. No
   fail-open path exists.
@@ -207,6 +227,13 @@ Rationale:
   at the Zynq (U1). The Orin NX never sees raw J/K messages — it sees the
   internal track model. The internal track model itself is D3's contract to
   define; this spec fixes only where translation happens.
+- Feed authentication and integrity (open, D3): the feed contracts above
+  name transports, not trust — nothing here requires a feed to prove its
+  peer or its integrity, so an implementation following this spec alone
+  could ingest a forged or modified J/K message as a track. D3 must add
+  the peer-authentication and integrity requirement (mechanism and key
+  management) before any feed is trusted; until then no feed is a trusted
+  source.
 - MCP surface: the unclassified COP interrogation surface may be wrapped as
   MCP tools later, under eSec Controls 7–9 — and **NEVER the classified
   enclave** (D2). No MCP surface is specified here.
@@ -262,7 +289,8 @@ name the standards; they do not reproduce them.
 ### 5.6 Safe state — DECIDED: fail-closed tracks, fail-closed guard, zeroise on tamper
 
 **The safe state is decided as follows (the register's proposed state,
-decided here):**
+decided here — CARRIED from the register, whose fields are quoted in the
+header; the register itself lives outside this repo):**
 - A track is **stale** when no source has updated it within **2× the
   configured source update interval (PROPOSED threshold — D3 confirms the
   interval)**. A stale track is flagged stale on the COP and ages out; it
@@ -270,23 +298,32 @@ decided here):**
 - **Never synthesize tracks.** A missing, faulty, or stale source produces
   no track — no interpolation, no model fill, no cross-source substitution.
   A source that goes silent contributes nothing until it reports again.
-- **Never clear a track on stale data.** A track raised on fresh data stays
-  on the COP until fresh data removes it. Stale data cannot delete it, and
-  the absence of data is not evidence the track is gone.
+- **Never clear a track on stale data.** A stale report — data that arrives
+  already out of date, or the absence of data — never deletes a track. A
+  track is removed only by fresh data reporting it gone, or by the age-out
+  timer (2× the source update interval with no update), which is time
+  expiry, not a decision taken on stale data. The track stays on the COP,
+  flagged stale, until one of those two removes it.
 - On guard-processor fault, tamper event, or loss of either enclave: the
   guard halts release in that direction (fail-closed). The COP shows the
   last releasable picture flagged as held — never as live.
 - On tamper: zeroise the key store (MAX32520 PUF root of trust + SE050
   secure elements) per the datasheet. Zeroise is a hardware action, not a
-  software flag.
+  software flag. The tamper-to-SE050 erase path — how each element's keys
+  are erased, not only the PUF root's — is a bundle-stage requirement:
+  the requirement covers both elements; the mechanism is not specified
+  here.
 
 ### 5.7 Power/thermal frame — FRAME STATED, NOT CLOSED
 
 Known quantities (from the live power sim):
 - Single operating point: **54.0 W total** (Zynq 14.5 W, Orin NX 25.0 W,
   guards 0.8 W, LPDDR4 4.4 W, eMMC 0.6 W, PHYs 3.6 W, SFP+ 4.0 W,
-  security/housekeeping 1.1 W); 28 V bus → 1,929 mA; **62.07 W input** at
-  87% DC-DC efficiency. These are sim outputs, not measurements.
+  security/housekeeping 1.1 W); 28 V bus → 1,929 mA load current;
+  **62.07 W input** at 87% DC-DC efficiency, i.e. 2,217 mA at the bus
+  input. The sim's bus-current line is the load-side current (54 W /
+  28 V); a supply sized from 1,929 mA would be undersized — size the
+  input feed from 2,217 mA. These are sim outputs, not measurements.
 
 Missing inputs — the budget cannot close until these exist:
 - **Mode table (D10):** the sim has one operating point. Fusion load
@@ -305,7 +342,8 @@ would be invented.
 | Quantity | Value | Source |
 |---|---|---|
 | Total load, single operating point | 54.0 W | Power sim (live read 2026-12-08) |
-| Bus | 28 V → 1,929 mA | Power sim |
+| Bus load current | 28 V → 1,929 mA (54.0 W load) | Power sim |
+| Bus input current | 28 V → 2,217 mA (62.07 W input) | Derived: 62.07 W / 28 V — size the input feed from this, not the load current |
 | Input power at 87% DC-DC efficiency | 62.07 W | Power sim |
 | Zynq UltraScale+ data-link processor | 14.5 W | Power sim |
 | Jetson Orin NX AI fusion | 25.0 W | Power sim |
@@ -341,10 +379,16 @@ until then, no performance figure is claimed.
    "Suite B" (retired 2018) and "14 layers" against the BOM's 12-layer
    PCB; the BOM's SE050 line still reads "Suite B key storage". D1 owns
    the CNSA 2.0 refresh and the layer-count resolution. This spec records
-   both values and picks neither.
+   both values and picks neither. Also D1-open: `bom.csv:8` (U13) gives
+   the MPN as `MAX32520-KIT` against a `MAX32520` value and `TQFN`
+   footprint — the row disagrees with itself about whether U13 is an
+   evaluation kit or a placeable chip, and the placeable MPN must be
+   confirmed before layout. Pre-existing in the BOM, not introduced by
+   this spec.
 2. **D3 (tactical-link ingress decision)** — open; the six sources are
    unnamed, the J-message catalogue is unsettled, the internal track model
-   is undefined, and no licensed MIL-STD copy is in hand. This spec's §4
+   is undefined, the feed authentication/integrity requirement (§5.3) is
+   unsettled, and no licensed MIL-STD copy is in hand. This spec's §4
    and §5.3 are the contracts D3 builds against.
 3. **D4 (cross-domain guard contract, eSec)** — open; enclave separation
    rules, key-store boundary, and the FIPS 140-3 Level 3 module question
@@ -380,7 +424,10 @@ until then, no performance figure is claimed.
    disallows after 2035); NSPM-12 (June 12, 2026). These feed D1/D4, not
    this spec.
 10. **Zynq ↔ Orin NX interconnect (§5.1)** — unnamed in every source;
-    decide at bundle stage.
+    decide at bundle stage. The guard-processor-to-guard-processor
+    physical link (§5.2) is likewise open: the directional hardware
+    enforcing one-way release is a bundle-stage decision, not specified
+    here.
 11. **Memory attachment (§5.1)** — which memory hangs off which processor
     is UNVERIFIED; confirm against the schematic before layout.
 12. **COP presentation format (§4)** — no format named in any source;
