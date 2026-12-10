@@ -31,10 +31,16 @@ navigates the vessel — it presents the picture the bridge navigates by.
 
 ## 2. Hardware inventory
 
-The BOM is the maritime-systems BOM: every eNav-ECDIS line matches the
-datasheet's spec table (processor, memory, NMEA 2000 controller, NMEA 0183
-transceiver, wireless, crypto). BOM total **$106.65** (approximate, per the
-BOM itself). The BOM covers the compute board only — no display panel, no
+The BOM is the maritime-systems BOM: the lines that fall under a
+datasheet category or interface (processor, NMEA 2000, NMEA 0183,
+Ethernet) do so at family/category level — the datasheet names
+categories and families, not part numbers, and its eNav-ECDIS table
+(CPU, Display, Charts, Interfaces, Power, Operating temp, Ingress) has
+no memory, wireless, crypto, or USB-PD row. BOM-only selections (exact
+SKUs, memory, wireless, crypto, USB-PD, passives) are therefore
+BOM-sourced, not independently datasheet-verified — as the Basis column
+below records. BOM total **$106.65** (approximate, per the BOM
+itself). The BOM covers the compute board only — no display panel, no
 enclosure, no NMEA 2000 drop cable/connector, no 24 VDC input connector
 (§8.9).
 
@@ -46,7 +52,7 @@ enclosure, no NMEA 2000 drop cable/connector, no 24 VDC input connector
 | U4 | 4× Microchip KSZ9031RNXIA, QFN48, $4.50 ea | GbE PHY (×4) — Ethernet | BOM |
 | U5 | Microchip MCP2518FD, SOIC14, $2.80 | NMEA 2000 CAN FD controller — sensor + AIS bus | Datasheet + BOM |
 | U6 | Maxim MAX3485EESA+T, SOT23-8, $0.85 | NMEA 0183 RS-422 transceiver — legacy sensor path | Datasheet + BOM |
-| U7 | Espressif ESP32-S3-WROOM-1, QFN56, $3.80 | Wi-Fi 6 + BLE — shore/owner visibility leg, never a navigation input | BOM |
+| U7 | Espressif ESP32-S3-WROOM-1, QFN56, $3.80 | Wi-Fi + BLE ("Wi-Fi 6" CARRIED from BOM `bom.csv:8`, unconfirmed — §8.14) — shore/owner visibility leg, never a navigation input | BOM |
 | U8 | Microchip ATECC608B-MAHDA-T, UDFN8, $0.95 | Crypto co-processor — S-63 key-store candidate (PROPOSED role, §5.4) | BOM |
 | U9 | TI TPS65988DHRSKT, FCBGA64, $5.50 | USB-C PD controller — host/device role UNVERIFIED (§8.7) | BOM |
 | C1/R1 | 30× 100 nF, 15× 10 kΩ | Decoupling / pull | BOM |
@@ -85,7 +91,7 @@ becomes a requirement).
 | F9 | S-101 chart-read capability (migration, §5.4 — not v1) | R, S | U1, U3 |
 | F10 | Operate on 24 VDC, −15 °C to +55 °C, IP56 | D, S | Enclosure + power path (not in BOM) |
 | F11 | Safe state: never synthesize a fix, depth, or target (§5.6) | S | U1 |
-| F12 | CPA/TCPA collision-avoidance computation | P2 — **NOT in this slice**; N5 decides whether it belongs here (§8.3) | (none selected) |
+| F12 | CPA/TCPA collision-avoidance computation | P2 — **NOT in this slice**; N5 decides whether it belongs here (§8.5) | (none selected) |
 
 F12 is **PROPOSED** only and explicitly out of scope: no
 collision-avoidance computation exists in any source, and the workstation
@@ -100,7 +106,7 @@ the exclusion is a decision, not an oversight.
 | eAIS-Pro ↔ workstation | AIS PGNs over the same NMEA 2000 bus (§5.3) | D, R, S |
 | Legacy sensors ↔ workstation | NMEA 0183 sentences over RS-422 (U6): GGA, RMC, HDT, DBT/DPT, VDM/VDO | D, S (§5.2) |
 | Workstation ↔ bridge network | Ethernet (U4, 4× GbE PHY) | D, B |
-| Workstation ↔ shore/owner | Wi-Fi 6 via U7 — visibility only, never navigation data | B, S |
+| Workstation ↔ shore/owner | Wi-Fi via U7 ("Wi-Fi 6" CARRIED from BOM, unconfirmed — §8.14) — visibility only, never navigation data | B, S |
 | Workstation ↔ display | 27" IPS 1920×1200 panel — panel itself not in the BOM (§2) | D |
 | U1 ↔ U7 | i.MX 8M Plus ↔ ESP32-S3 link — **PROPOSED**, interconnect not named in any source | P2 |
 | Workstation ↔ power | 24 VDC bus (sim) — input connector **not in the BOM** | Sim, S |
@@ -134,10 +140,15 @@ Constraints carried from the register and live verification (2026-12-09):
 with the eAIS-Pro Class A transponder as its first peer unit.**
 
 Rationale (all figures from live sources):
-- Both parts are pinned identically in the datasheet and the BOM — the
-  i.MX 8M Plus quad Cortex-A53 at $28.00 (U1) and the eAIS-Pro as the
-  family's AIS Class A unit (IEC 61993-2) — so the pin is a restatement
-  of agreeing sources, not a new selection. The BOM's "+ NPU" on U1 is
+- The family-level pin is the datasheet's; the exact SKU is the BOM's
+  alone. The datasheet pins "NXP i.MX 8M Plus (quad Cortex-A53)";
+  `MIMX8ML8DVNLZAB` at $28.00 (U1) is BOM-only, not a second independent
+  confirmation. The eAIS-Pro pin is a datasheet Product Family table
+  row only (AIS Class A, IEC 61993-2) — not a BOM line and not a second
+  independent source: no eAIS-Pro hardware appears in this BOM (§2,
+  §8.6). The pin is therefore a restatement of the datasheet family
+  plus the BOM selection, not of two agreeing sources for both parts.
+  The BOM's "+ NPU" on U1 is
   carried, not relied on: nothing in this spec needs the NPU.
 - Role split is fixed by the datasheet and the register: the i.MX 8M Plus
   owns chart rendering, NMEA 2000 / NMEA 0183 ingest, and the display;
@@ -152,9 +163,9 @@ Rationale (all figures from live sources):
 - Open: the i.MX 8M Plus ↔ ESP32-S3 interconnect (§4, PROPOSED) — no bus
   or protocol is named in any source. The interconnect decision is a
   bundle-stage item; nothing else in this spec depends on it.
-- The ESP32-S3 (U7) is the visibility leg only: Wi-Fi 6 + BLE to shore /
-  owner. It is never a navigation input — a lost Wi-Fi link degrades
-  visibility, never the chart (§5.6).
+- The ESP32-S3 (U7) is the visibility leg only: Wi-Fi + BLE to shore /
+  owner ("Wi-Fi 6" is CARRIED from the BOM, unconfirmed — §8.14).
+  It is never a navigation input — a lost Wi-Fi link degrades visibility, never the chart (§5.6).
 
 ### 5.2 N2 — NMEA 2000 PGN set consumed — DECIDED: the PGNs below, receive-only
 
@@ -189,7 +200,7 @@ Rationale and honest scope limit:
   parser today handles GGA only — RMC/HDT/DBT/DPT/VDM/VDO parsing is
   V2's work, not this spec's.
 - Out of the v1 set, decided here: route-import PGN 129285 (Route/WP
-  Information) — direction and need undecided, N5 (§8.3). No other PGN
+  Information) — direction and need undecided, N5 (§8.5). No other PGN
   is consumed; a sensor sending anything else is ignored, not an error.
 - Precedence is **UNDECIDED** (N5): when the same datum arrives over
   both NMEA 2000 and NMEA 0183, which source wins is not fixed here.
@@ -227,7 +238,7 @@ Rationale:
   input.
 - Out of the v1 set, decided here: binary/safety/addressed AIS PGNs
   (129795, 129797, 129798, 129801, 129802, 129811, 129812) — not
-  consumed in v1; N5 decides (§8.3). No safety-message handling is
+  consumed in v1; N5 decides (§8.5). No safety-message handling is
   specified in this slice.
 - Staleness is decided in the safe state (§5.6): a target is stale after
   **2× its configured reporting interval (PROPOSED threshold — N5
@@ -281,7 +292,7 @@ Rationale:
   the datasheet chart-line edit itself is a follow-on PR (§8.1).
 - **Out of v1 scope:** S-102 high-resolution bathymetry (Sweden plans
   S-102 in public fairways from 2026 — secondary, carried) is a watch
-  item, not a v1 chart layer (§8.4).
+  item, not a v1 chart layer (§8.10).
 
 ### 5.5 Standards pin — PINNED (datasheet pins carried; revisions UNVERIFIED unless noted)
 
@@ -338,10 +349,17 @@ decided here, mirroring the eC4I-7000 safe-state shape):**
 Known quantities (from the live power sim, re-computed 2026-12-09):
 - Single operating point: **41.32 W total** (i.MX 8M Plus 4.5 W, LPDDR4X
   0.6 W, eMMC 0.2 W, GbE PHY ×4 0.72 W, 27" IPS display 35.0 W, NMEA
-  2000 controller 0.05 W, Wi-Fi 0.25 W); 24 V bus → **1,722 mA**. These
-  are sim outputs, not measurements. The display is 85% of the budget.
+  2000 controller 0.05 W, Wi-Fi 0.25 W); 24 V load-side current →
+  **1,722 mA** (41.32 W load / 24 V). That figure is load-side only:
+  the sim models no DC-DC efficiency, so the bus input current is
+  unknown and strictly greater than 1,722 mA (§8.13) — the §8.9 input
+  connector and its protection must not be sized from it. These are
+  sim outputs, not measurements. The display is 85% of the budget.
 
 Missing inputs — the budget cannot close until these exist:
+- **DC-DC efficiency / bus input current:** the sim has no efficiency
+  term, so no bus input current can be quoted (§8.13). No efficiency
+  figure is invented here.
 - **Mode table:** the sim has one operating point. Chart-load, AIS-load,
   and display-brightness modes do not exist; the i.MX 8M Plus has a 4.5 W
   point and no floor/peak. No per-mode figure exists.
@@ -361,7 +379,8 @@ exist would be invented.
 | Quantity | Value | Source |
 |---|---|---|
 | Total load, single operating point | 41.32 W | Power sim (live re-compute 2026-12-09) |
-| Bus | 24 V → 1,722 mA | Power sim |
+| Bus load current | 24 V → 1,722 mA (41.32 W load) | Power sim — load-side only |
+| Bus input current | **Unknown — strictly > 1,722 mA** | — (sim models no DC-DC efficiency, §8.13) |
 | NXP i.MX 8M Plus SoC | 4.5 W | Power sim |
 | LPDDR4X ×2 | 0.6 W | Power sim |
 | eMMC | 0.2 W | Power sim |
@@ -441,6 +460,26 @@ still a result — the spec does not pre-decide the outcome.
 12. **N1–N4 remainder — bundle stage:** this spec completes the Specify
     slice; the Build slice (board, firmware, sim, chart reader) follows
     V2/V3/V6/V8.
+13. **Bus input current / DC-DC efficiency** — open; the power sim
+    computes `total/24*1000` on the 41.32 W load with no DC-DC
+    efficiency term anywhere, so its 1,722 mA is load-side current at
+    an unstated 100% efficiency. The true 24 V bus input current is
+    unknown and strictly greater than 1,722 mA; no efficiency figure
+    is invented here. The §8.9 24 VDC input connector and its
+    protection must be rated from the input current once an
+    efficiency is pinned — not from 1,722 mA.
+14. **U7 radio generation / package — confirm** — `bom.csv:8` claims
+    "Wi-Fi 6 + BLE" for an ESP32-S3 part (`ESP32-S3-WROOM-1`). Flagged
+    from general knowledge, not a first-party Espressif datasheet
+    read: the ESP32-S3 may be an 802.11 b/g/n part, with Wi-Fi 6 on
+    the ESP32-C5/C6 line — confirm the radio generation against the
+    Espressif datasheet before the visibility leg is specified; until
+    then "Wi-Fi 6" is CARRIED from the BOM, not asserted (§2, §4,
+    §5.1). The row also disagrees with itself: `Value` `ESP32-S3` and
+    `Footprint` `QFN56` (the bare SoC) against `MPN`
+    `ESP32-S3-WROOM-1` (a module) — the placeable part and package
+    must be confirmed before layout. Pre-existing in the BOM, not
+    introduced by this spec; U7 is never a navigation input.
 
 ## 9. Traceability
 
