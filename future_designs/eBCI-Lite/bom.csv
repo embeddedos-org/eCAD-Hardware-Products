@@ -1,7 +1,8 @@
-Reference,Description,Qty,Cost (USD)
-U1,"nRF5340 BLE SoC",1,8.20
-U2,"ADS1299 8-ch EEG ADC",1,31.20
-E1-E8,"Dry gold spring electrode",8,4.10
-U3,"BNO086 IMU",1,7.10
-BAT1,"3.7 V 600 mAh LiPo",1,3.20
-FRAME,"TPE flexible headband + housing",1,14.00
+Reference,Description,Qty,Unit Cost (USD),Line Total (USD)
+U1,"nRF5340 BLE SoC (placeholder price)",1,8.20,8.20
+U2,"ADS1299 8-ch EEG ADC (placeholder price)",1,31.20,31.20
+E1-E8,"Dry gold spring electrode (placeholder price)",8,4.10,32.80
+U3,"BNO086 IMU (placeholder price)",1,7.10,7.10
+BAT1,"3.7 V 600 mAh LiPo (placeholder price)",1,3.20,3.20
+FRAME,"TPE flexible headband + housing (placeholder price)",1,14.00,14.00
+TOTAL,"TOTAL BOM COST (placeholder prices; partial concept BOM, not a quotation)",1,96.50,96.50
