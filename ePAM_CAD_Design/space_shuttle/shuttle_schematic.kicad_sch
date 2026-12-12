@@ -1,13 +1,3 @@
-(kicad_sch (version 20230121) (generator eeschema)
-  (uuid "epam-space-shuttle-001")
-  (paper "A1")
-  (title_block
-    (title "ePAM Space Shuttle - Avionics + Propulsion Control")
-    (date "2026-04-25")
-    (rev "0.1")
-    (company "EmbeddedOS Organization")
-    (comment 1 "4-seat suborbital reusable launch vehicle")
-    (comment 2 "Solar-thermal rocket + hybrid boost motor")
-    (comment 3 "Life support + RCS + thermal protection monitoring")
-  )
-)
+version https://git-lfs.github.com/spec/v1
+oid sha256:d9a7a2cab937cd121d7dbe836baa4954955f0fe7b140e3c9ed54846a39e1d96a
+size 455

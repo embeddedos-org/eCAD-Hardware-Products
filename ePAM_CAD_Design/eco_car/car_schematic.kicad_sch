@@ -1,13 +1,3 @@
-(kicad_sch (version 20230121) (generator eeschema)
-  (uuid "epam-eco-car-001")
-  (paper "A2")
-  (title_block
-    (title "ePAM Eco Car - Vehicle Control Unit + BMS")
-    (date "2026-04-25")
-    (rev "0.1")
-    (company "EmbeddedOS Organization")
-    (comment 1 "4-5 seat solar-hybrid ground vehicle")
-    (comment 2 "75kWh solid-state battery + 6m2 perovskite solar")
-    (comment 3 "Dual PMSM motor control + H2 fuel cell interface")
-  )
-)
+version https://git-lfs.github.com/spec/v1
+oid sha256:e190d93704da8b37db9f409c84c735041225eac4f39b2f046339971e19963fcd
+size 440
