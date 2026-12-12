@@ -249,9 +249,7 @@ Pull requests are welcome. Use a feature branch and
 [Conventional Commits](https://www.conventionalcommits.org/), and run
 `python3 run_all_tests.py` before opening a PR. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
-Note that the "Development Setup" section of CONTRIBUTING.md still shows a
-CMake/C11 build; this repository has no top-level CMake project, so use the Python
-commands above. Changes to `boards/eos/` have extra licence terms, described
+Changes to `boards/eos/` have extra licence terms, described
 in CONTRIBUTING.md.
 
 ## License

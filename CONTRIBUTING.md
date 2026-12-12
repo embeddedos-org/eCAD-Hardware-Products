@@ -1,4 +1,4 @@
-# Contributing to eHardware-Designs-Products
+# Contributing to eCAD-Hardware-Products
 
 Thank you for your interest in contributing!
 
@@ -7,25 +7,33 @@ Thank you for your interest in contributing!
 1. Fork the repository
 2. Create a feature branch: `git checkout -b feat/my-feature`
 3. Make your changes
-4. Run the build and tests locally
+4. Run the tests locally (`python3 run_all_tests.py`)
 5. Submit a pull request
 
 ## Development Setup
 
+Requires Python 3.10 or newer (CI tests 3.10, 3.11 and 3.12).
+
 ```bash
-git clone https://github.com/embeddedos-org/eHardware-Designs-Products.git
-cd eHardware-Designs-Products
-cmake -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
+git clone https://github.com/embeddedos-org/eCAD-Hardware-Products.git
+cd eCAD-Hardware-Products
+python3 -m pip install -r tools/requirements.txt
+python3 -m pip install pytest
+python3 run_all_tests.py          # runs pytest over tests/
 ```
+
+Optional tools (ngspice, Icarus Verilog, KiCad `kicad-cli`, OpenSCAD and
+`tools/requirements-cad.txt`) turn more checks on; without them the related
+tests skip. See [README.md](README.md#install-tooling-and-run-the-tests) and
+`tools/requirements.txt`.
 
 ## Code Guidelines
 
-- **Standard:** C11
-- **Warnings:** `-Wall -Wextra` must compile clean
-- **Naming:** `snake_case` for all identifiers
-- **Types:** Use `<stdint.h>` types
+- **Language:** Python 3.10+ for the tooling in `tools/` and the tests in `tests/`
+- **Lint:** CI runs `ruff check . --select=E,F,W --ignore=E501` and
+  `mypy . --ignore-missing-imports --no-strict-optional` (both currently non-blocking)
+- **Naming:** `snake_case` for functions, variables and modules
+- **Tests:** see [TESTING.md](TESTING.md)
 
 ## Commit Messages
 
