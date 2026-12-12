@@ -98,6 +98,124 @@ class TestCIWorkflow(unittest.TestCase):
         self.assertIn("uses: actions/upload-artifact@v4", self.workflow)
         self.assertIn("needs: [test, validation-evidence]", self.workflow)
 
+    def test_windows_long_paths_are_enabled_before_checkout(self):
+        """The longest path here only fits on Windows with core.longpaths.
+
+        The longest tracked path is 198 characters. The runner workspace is
+        `D:\\a\\<repo>\\<repo>\\`, so the repository name is counted twice:
+        under `eCAD-Hardware-Products` that prefix was 51 characters and the
+        total 249, inside Windows' 260-character MAX_PATH. Renaming the
+        repository to `ePhysicalAI-PCB-Hardware-Designs` made the prefix 71
+        and the total 269, and every `windows-2022` leg began failing inside
+        `actions/checkout` with "Filename too long" before a test ran. Read
+        out of the logs, not reconstructed: run 48913540406 used the old
+        prefix and was green, run 48950514246 used the new one and was red,
+        with no file changed between them.
+
+        So the ordering is the fix and the ordering is what rots: moving the
+        step after `actions/checkout`, or dropping it, restores the failure
+        silently -- the workflow still parses and every non-Windows leg stays
+        green. MODES.md requires a defect to be fixed with a regression test;
+        this is it.
+        """
+        # Read as lines rather than through _job(): that reader refuses any
+        # line it cannot place, and it cannot place a `strategy:` block --
+        # `fail-fast: false` sits at six spaces under a section that is not
+        # `env`. So _job() has never been callable on the matrix jobs, which
+        # is a limitation of the reader rather than of this workflow.
+        body = self._job_lines("test")
+
+        # Only real lines. The step carries a comment explaining the
+        # arithmetic, and matching that would let a commented-out fix pass.
+        longpaths = [
+            i for i, line in enumerate(body)
+            if "core.longpaths" in line and not line.strip().startswith("#")
+        ]
+        self.assertTrue(
+            longpaths,
+            "no step enables core.longpaths, so a Windows checkout of this "
+            "repository fails on its longest path before any test runs",
+        )
+
+        checkouts = [
+            i for i, line in enumerate(body)
+            if line.strip().startswith("- uses: actions/checkout")
+        ]
+        self.assertTrue(checkouts, "the test job does not check out the repository")
+
+        self.assertLess(
+            min(longpaths), min(checkouts),
+            "core.longpaths is set after actions/checkout, which is the step "
+            "that fails -- git has already refused the long paths by then",
+        )
+
+        # The enclosing step: back up to its `- ` line, skipping the comment
+        # block above it.
+        first = min(longpaths)
+        begin = first
+        while begin > 0 and not body[begin].strip().startswith("- "):
+            begin -= 1
+        step = "\n".join(body[begin:first + 1])
+        # The whole command, including `true`. Matching only the
+        # `core.longpaths` substring accepted `--system core.longpaths false`,
+        # which keeps the ordering, the scope and the Windows guard intact and
+        # reinstates the bug -- raised in review on this pull request, and it
+        # was a real hole: none of the four mutations I checked flipped the
+        # value. `--system` because the failing git call is the checkout
+        # action's own, which runs before any repository-level config exists
+        # for `--local` to apply to.
+        self.assertIn(
+            "git config --system core.longpaths true", step,
+            "the step must enable long paths for the whole machine: "
+            "`git config --system core.longpaths true`",
+        )
+        self.assertIn(
+            "if: runner.os == 'Windows'", step,
+            "guard the step to Windows; on Linux and macOS it is a no-op "
+            "that quietly suggests the limit applies there too",
+        )
+
+    def _job_lines(self, name: str) -> list:
+        """The lines of one job, without _job()'s strict placement."""
+        lines = self.workflow.split("\n")
+        start = lines.index(f"  {name}:")
+        body = []
+        for line in lines[start + 1:]:
+            if line.strip() and not line.startswith("    "):
+                break
+            body.append(line)
+        return body
+
+    def test_the_longest_path_is_the_one_the_fix_was_sized_for(self):
+        """If a longer path is added, the arithmetic above stops holding.
+
+        `core.longpaths` lifts git's limit, so this is not a hard ceiling --
+        but tooling that is not git still breaks around MAX_PATH, and a path
+        growing past the point where the fix was measured should be a
+        deliberate act rather than a surprise on a Windows runner.
+        """
+        # Tracked paths only. `rglob("*")` also walks `build/`, `.venv/` and
+        # `node_modules/`, so a deep directory of local build output would
+        # fail this test on a developer's machine while nothing tracked had
+        # changed -- raised in review on this pull request. What a Windows
+        # runner checks out is exactly the tracked set.
+        tracked = subprocess.run(
+            ["git", "ls-files", "-z"],
+            cwd=REPOSITORY_ROOT, capture_output=True, text=True, check=True,
+        ).stdout.split("\0")
+        paths = [t for t in tracked if t]
+        self.assertTrue(paths, "git ls-files returned nothing")
+        longest = max(paths, key=len)
+        length = len(longest)
+        self.assertLessEqual(
+            length, 240,
+            f"{longest} is {length} characters. "
+            f"The Windows workspace prefix D:\\a\\<repo>\\<repo>\\ adds 71 "
+            f"for this repository name, and tooling other than git still "
+            f"breaks around MAX_PATH (260). Shorten it, or move this ceiling "
+            f"deliberately.",
+        )
+
     def test_does_not_attempt_to_build_absent_python_package(self):
         self.assertNotIn("python -m build", self.workflow)
         self.assertNotIn("dist/*.whl", self.workflow)
