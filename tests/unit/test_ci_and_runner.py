@@ -156,11 +156,18 @@ class TestCIWorkflow(unittest.TestCase):
         while begin > 0 and not body[begin].strip().startswith("- "):
             begin -= 1
         step = "\n".join(body[begin:first + 1])
+        # The whole command, including `true`. Matching only the
+        # `core.longpaths` substring accepted `--system core.longpaths false`,
+        # which keeps the ordering, the scope and the Windows guard intact and
+        # reinstates the bug -- raised in review on this pull request, and it
+        # was a real hole: none of the four mutations I checked flipped the
+        # value. `--system` because the failing git call is the checkout
+        # action's own, which runs before any repository-level config exists
+        # for `--local` to apply to.
         self.assertIn(
-            "--system", step,
-            "use `git config --system`: the failing git call is the checkout "
-            "action's own, which runs before any repository-level config "
-            "exists for --local to apply to",
+            "git config --system core.longpaths true", step,
+            "the step must enable long paths for the whole machine: "
+            "`git config --system core.longpaths true`",
         )
         self.assertIn(
             "if: runner.os == 'Windows'", step,
@@ -187,14 +194,22 @@ class TestCIWorkflow(unittest.TestCase):
         growing past the point where the fix was measured should be a
         deliberate act rather than a surprise on a Windows runner.
         """
-        longest = max(
-            (p for p in REPOSITORY_ROOT.rglob("*") if p.is_file()),
-            key=lambda p: len(p.relative_to(REPOSITORY_ROOT).as_posix()),
-        )
-        length = len(longest.relative_to(REPOSITORY_ROOT).as_posix())
+        # Tracked paths only. `rglob("*")` also walks `build/`, `.venv/` and
+        # `node_modules/`, so a deep directory of local build output would
+        # fail this test on a developer's machine while nothing tracked had
+        # changed -- raised in review on this pull request. What a Windows
+        # runner checks out is exactly the tracked set.
+        tracked = subprocess.run(
+            ["git", "ls-files", "-z"],
+            cwd=REPOSITORY_ROOT, capture_output=True, text=True, check=True,
+        ).stdout.split("\0")
+        paths = [t for t in tracked if t]
+        self.assertTrue(paths, "git ls-files returned nothing")
+        longest = max(paths, key=len)
+        length = len(longest)
         self.assertLessEqual(
             length, 240,
-            f"{longest.relative_to(REPOSITORY_ROOT)} is {length} characters. "
+            f"{longest} is {length} characters. "
             f"The Windows workspace prefix D:\\a\\<repo>\\<repo>\\ adds 71 "
             f"for this repository name, and tooling other than git still "
             f"breaks around MAX_PATH (260). Shorten it, or move this ceiling "
