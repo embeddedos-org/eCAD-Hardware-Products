@@ -22,6 +22,22 @@ jobs:
         os: [ubuntu-22.04, macos-latest, windows-2022]
 
     steps:
+      # The longest path in this repository is 198 characters
+      # (boards/cad/beagleboard/.../leash.pretty/10118192-0001LF-MICRO-USB-B-AMPHENOL-FCI-.kicad_mod).
+      # The runner workspace prefix used to be
+      # D:\a\eCAD-Hardware-Products\eCAD-Hardware-Products\ -- 51 characters,
+      # for a total of 249, inside Windows' 260-character MAX_PATH. Renaming
+      # the repository to ePhysicalAI-PCB-Hardware-Designs made that prefix 71
+      # characters and the total 269: nine over, and every Windows leg started
+      # failing inside actions/checkout with "Filename too long" before a
+      # single test ran. Nothing in the tree changed; the name did.
+      # core.longpaths lifts the limit for git itself, which is where the
+      # failure is. --system so it applies to the checkout action's own
+      # invocation, which runs before any repository config exists.
+      - name: Allow long paths on Windows
+        if: runner.os == 'Windows'
+        run: git config --system core.longpaths true
+
       - uses: actions/checkout@v4
 
       - name: Set up Python ${{ matrix.python-version }}
